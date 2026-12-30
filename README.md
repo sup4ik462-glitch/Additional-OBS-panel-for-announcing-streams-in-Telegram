@@ -1,8 +1,8 @@
 # ---OBS-Telegram-Additional-OBS-panel-for-announcing-streams-in-Telegram
 
-На тереториях с заблокированым или ограниченым Telegram рекомендуется включать впн для коректной работы доп панели. 
+**На территориях с заблокированным или ограниченным Telegram рекомендуется включать VPN для корректной работы дополнительной панели.** 
 
-In regions where Telegram is blocked or restricted, it is recommended to use a VPN to ensure the additional panel functions correctly.
+**In regions where Telegram is blocked or restricted, it is recommended to use a VPN to ensure the additional panel functions correctly.**
 
 # 📡 Доп-панель OBS для анонса о стримах в Telegram
 
