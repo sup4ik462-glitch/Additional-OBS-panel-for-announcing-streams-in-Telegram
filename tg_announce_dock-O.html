@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TG Анонсы стрима</title>
+  <style>
+    :root {
+      --bg-main: #0d0f0e;
+      --bg-card: #151917;
+      --bg-input: #1d2320;
+      --border: #2b3530;
+      --red: #e62e3d;
+      --red-hover: #ff3b4b;
+      --green: #1ed760;
+      --text: #f0f4f2;
+      --text-muted: #8fa399;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body {
+      background: var(--bg-main);
+      color: var(--text);
+      padding: 10px;
+      font-size: 13px;
+      user-select: none;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+      color: var(--red);
+    }
+    .brand span { color: var(--green); }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--red);
+    }
+    .dot.connected { background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+    .tab-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 6px 2px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--red);
+      color: #fff;
+      border-color: var(--red);
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+
+    label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      margin-top: 8px;
+    }
+    label:first-child { margin-top: 0; }
+
+    input[type="text"], input[type="password"], input[type="number"], textarea, select {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--green); }
+    textarea { resize: vertical; min-height: 68px; }
+
+    .hint {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .row { display: flex; gap: 6px; align-items: center; }
+    .row > * { flex: 1; }
+
+    .btn {
+      width: 100%;
+      padding: 7px 10px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      transition: 0.2s;
+      margin-top: 8px;
+    }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-red:hover { background: var(--red-hover); }
+    .btn-green { background: var(--green); color: #08120c; }
+    .btn-green:hover { filter: brightness(1.1); }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover { border-color: var(--green); color: var(--green); }
+
+    .switch-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .switch-row:last-child { border-bottom: none; }
+
+    canvas {
+      width: 100%;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      margin-top: 6px;
+      background: #000;
+    }
+
+    .log {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: #090b0a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px;
+      max-height: 80px;
+      overflow-y: auto;
+      margin-top: 8px;
+      word-break: break-word;
+    }
+    .log div { margin-bottom: 3px; }
+    .log .ok { color: var(--green); }
+    .log .err { color: var(--red); }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="brand">STREAM<span>DOCK</span> // TG</div>
+    <div class="status-badge">
+      <div class="dot" id="obsDot"></div>
+      <span id="obsStatusText">OBS: Отключено</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="openTab('tab-main', this)">Эфир</button>
+    <button class="tab-btn" onclick="openTab('tab-design', this)">Дизайн</button>
+    <button class="tab-btn" onclick="openTab('tab-links', this)">Площадки</button>
+    <button class="tab-btn" onclick="openTab('tab-conn', this)">Доступы</button>
+  </div>
+
+  <!-- ВКЛАДКА 1: ЭФИР И ПУБЛИКАЦИЯ -->
+  <div id="tab-main" class="tab-content active">
+    <div class="card">
+      <label>Источник названия игры</label>
+      <select id="gameSourceMode" onchange="refreshGameInfo(); saveSettings();">
+        <option value="twitch_first">Сначала со стрима Twitch, иначе из панели</option>
+        <option value="twitch_only">Только со стрима Twitch</option>
+        <option value="manual_only">Только из панели («Информация о трансляции»)</option>
+      </select>
+
+      <label>Канал Twitch (для авто-категории)</label>
+      <input type="text" id="twitchLogin" value="" placeholder="Логин канала на Twitch" onchange="refreshGameInfo(); saveSettings();" />
+
+      <label>Информация о трансляции (резерв / ручная игра)</label>
+      <div class="row">
+        <input type="text" id="gameName" value="" placeholder="Игра / категория" oninput="renderPreview(); saveSettings();" />
+        <button class="btn btn-outline" style="margin-top:0; width:auto; flex:0 0 auto;" onclick="refreshGameInfo()">Обновить с Twitch</button>
+      </div>
+
+      <label>Заголовок баннера старта</label>
+      <input type="text" id="bannerTitle" value="СТРИМ ЗАПУЩЕН!" oninput="renderPreview(); saveSettings();" />
+
+      <label>Заголовок баннера завершения</label>
+      <input type="text" id="endBannerTitle" value="СТРИМ ЗАКОНЧЕН!" oninput="renderPreview(); saveSettings();" />
+
+      <label>Текст поста при старте стрима</label>
+      <textarea id="postText" oninput="saveSettings()">🔴 Погнали в эфир!
+🎮 Игра: {game}
+Залетай на стрим пообщаться и почиллить!</textarea>
+      <div class="hint"><code>{game}</code> подставит игру <b>жирным шрифтом</b>.</div>
+
+      <label>Текст поста после завершения стрима</label>
+      <textarea id="endPostText" oninput="saveSettings()">⏹ Стрим закончен!
+🎮 Стримили: {game}
+⏱ Длительность: {duration}
+
+Спасибо всем, кто был на эфире!</textarea>
+      <div class="hint">Теги: <code>{game}</code> (жирный шрифт) и <code>{duration}</code> (длительность эфира).</div>
+
+      <div class="switch-row" style="margin-top:6px;">
+        <span>Автопостинг при старте стрима</span>
+        <input type="checkbox" id="autoPost" checked onchange="saveSettings()" />
+      </div>
+      <div class="switch-row">
+        <span>Удалять анонс и писать итог в конце</span>
+        <input type="checkbox" id="autoDelete" checked onchange="saveSettings()" />
+      </div>
+
+      <label>Защита от дублей (минут)</label>
+      <input type="number" id="cooldownMin" value="60" min="0" max="720" onchange="saveSettings()" />
+    </div>
+
+    <div class="row">
+      <button class="btn btn-green" onclick="sendAnnouncement(true)">Тест старта</button>
+      <button class="btn btn-red" onclick="handleStreamEnded(true)">Тест финала</button>
+    </div>
+    <button class="btn btn-outline" onclick="deleteLastPost()">Удалить только анонс старта</button>
+  </div>
+
+  <!-- ВКЛАДКА 2: ДИЗАЙН БАННЕРА -->
+  <div id="tab-design" class="tab-content">
+    <div class="card">
+      <label>Фоновое изображение (арт / скрин)</label>
+      <input type="file" id="bgFile" accept="image/*" onchange="handleBgUpload(event)" />
+
+      <div class="row">
+        <div>
+          <label>Размытие (Blur)</label>
+          <input type="range" id="blurRange" min="0" max="20" value="4" oninput="renderPreview(); saveSettings();" />
+        </div>
+        <div>
+          <label>Затемнение</label>
+          <input type="range" id="darkRange" min="10" max="85" value="45" oninput="renderPreview(); saveSettings();" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Цвет рамки и акцента</label>
+          <select id="accentColor" onchange="renderPreview(); saveSettings();">
+            <option value="#e62e3d">Красный</option>
+            <option value="#1ed760">Зелёный</option>
+            <option value="#ff9900">Оранжевый</option>
+          </select>
+        </div>
+        <div>
+          <label>Баннер при старте</label>
+          <select id="sendImageMode" onchange="saveSettings()">
+            <option value="yes">Да (Баннер + текст)</option>
+            <option value="no">Нет (Только текст)</option>
+          </select>
+        </div>
+      </div>
+
+      <label>Баннер при завершении стрима</label>
+      <select id="sendEndImageMode" onchange="saveSettings()">
+        <option value="yes">Да (Баннер финала + текст)</option>
+        <option value="no">Нет (Только текст)</option>
+      </select>
+
+      <label style="margin-top:8px;">Предпросмотр баннера в панели</label>
+      <select id="previewMode" onchange="renderPreview()">
+        <option value="start">Баннер старта стрима</option>
+        <option value="end">Баннер завершения стрима</option>
+      </select>
+
+      <canvas id="previewCanvas" width="800" height="450"></canvas>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 3: ПЛОЩАДКИ -->
+  <div id="tab-links" class="tab-content">
+    <div class="card">
+      <div class="switch-row">
+        <span>Показывать Twitch</span>
+        <input type="checkbox" id="useTwitch" checked onchange="saveSettings()" />
+      </div>
+      <input type="text" id="urlTwitch" value="" placeholder="https://www.twitch.tv/your_channel" oninput="saveSettings()" />
+
+      <div class="switch-row" style="margin-top:8px;">
+        <span>Показывать YouTube</span>
+        <input type="checkbox" id="useYoutube" checked onchange="saveSettings()" />
+      </div>
+      <input type="text" id="urlYoutube" value="" placeholder="https://www.youtube.com/@your_channel" oninput="saveSettings()" />
+
+      <div class="switch-row" style="margin-top:8px;">
+        <span>Доп. площадка (VK / Kick)</span>
+        <input type="checkbox" id="useCustom" onchange="saveSettings()" />
+      </div>
+      <div class="row" style="margin-top:4px;">
+        <input type="text" id="nameCustom" value="" placeholder="Название (VK Play / Kick)" oninput="saveSettings()" />
+        <input type="text" id="urlCustom" value="" placeholder="https://..." oninput="saveSettings()" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 4: НАСТРОЙКИ ПОДКЛЮЧЕНИЯ -->
+  <div id="tab-conn" class="tab-content">
+    <div class="card">
+      <label>Telegram Bot Token (@BotFather)</label>
+      <input type="password" id="tgToken" placeholder="123456789:AAF..." onchange="saveSettings()" />
+
+      <label>ID или @username канала</label>
+      <input type="text" id="tgChatId" placeholder="@my_stream_channel или -100..." onchange="saveSettings()" />
+      <button class="btn btn-outline" onclick="checkTelegram()">Проверить бота и канал</button>
+
+      <label style="margin-top:12px;">OBS WebSocket Порт</label>
+      <input type="text" id="obsPort" value="4455" onchange="saveSettings()" />
+
+      <label>OBS WebSocket Пароль (если включён)</label>
+      <input type="password" id="obsPass" placeholder="Оставьте пустым, если без пароля" onchange="saveSettings()" />
+      <button class="btn btn-red" onclick="connectOBS()">Переподключить OBS</button>
+    </div>
+  </div>
+
+  <div class="log" id="logBox"></div>
+
+  <script>
+    let ws = null;
+    let bgImageObj = null;
+    let lastMessageId = localStorage.getItem('tg_last_msg_id') || null;
+    let lastPostTime = Number(localStorage.getItem('tg_last_post_time') || 0);
+    let streamStartTime = Number(localStorage.getItem('stream_start_time') || 0);
+    let lastStreamGame = localStorage.getItem('last_stream_game') || '';
+
+    function log(msg, type = '') {
+      const box = document.getElementById('logBox');
+      const line = document.createElement('div');
+      if (type) line.className = type;
+      const time = new Date().toLocaleTimeString().slice(0, 5);
+      line.textContent = `[${time}] ${msg}`;
+      box.prepend(line);
+    }
+
+    function openTab(id, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+      if (id === 'tab-design') renderPreview();
+    }
+
+    const fieldIds = [
+      'gameSourceMode', 'twitchLogin', 'gameName', 'bannerTitle', 'endBannerTitle',
+      'postText', 'endPostText', 'autoPost', 'autoDelete', 'cooldownMin',
+      'blurRange', 'darkRange', 'accentColor', 'sendImageMode', 'sendEndImageMode',
+      'useTwitch', 'urlTwitch', 'useYoutube', 'urlYoutube', 'useCustom',
+      'nameCustom', 'urlCustom', 'tgToken', 'tgChatId', 'obsPort', 'obsPass'
+    ];
+
+    function saveSettings() {
+      const data = {};
+      fieldIds.forEach(id => {
+        const el = document.getElementById(id);
+        data[id] = el.type === 'checkbox' ? el.checked : el.value;
+      });
+      localStorage.setItem('tg_announce_dock_settings', JSON.stringify(data));
+    }
+
+    function loadSettings() {
+      const raw = localStorage.getItem('tg_announce_dock_settings');
+      if (raw) {
+        const data = JSON.parse(raw);
+        fieldIds.forEach(id => {
+          const el = document.getElementById(id);
+          if (el && data[id] !== undefined) {
+            if (el.type === 'checkbox') el.checked = data[id];
+            else el.value = data[id];
+          }
+        });
+      }
+      const savedBg = localStorage.getItem('tg_announce_dock_bg');
+      if (savedBg) {
+        const img = new Image();
+        img.onload = () => { bgImageObj = img; renderPreview(); };
+        img.src = savedBg;
+      } else {
+        renderPreview();
+      }
+    }
+
+    async function fetchTwitchGame(login) {
+      const cleanLogin = (login || '').trim().toLowerCase();
+      if (!cleanLogin) return null;
+
+      try {
+        const resp = await fetch('https://gql.twitch.tv/gql', {
+          method: 'POST',
+          headers: {
+            'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            query: `query($login: String!) {
+              user(login: $login) {
+                broadcastSettings { title game { displayName name } }
+                stream { game { displayName name } }
+              }
+            }`,
+            variables: { login: cleanLogin }
+          })
+        });
+        if (!resp.ok) return null;
+        const json = await resp.json();
+        const user = json?.data?.user;
+        if (!user) return null;
+
+        return user.stream?.game?.displayName
+          || user.stream?.game?.name
+          || user.broadcastSettings?.game?.displayName
+          || user.broadcastSettings?.game?.name
+          || null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function resolveActiveGame() {
+      const mode = document.getElementById('gameSourceMode').value;
+      const manualGame = document.getElementById('gameName').value.trim();
+      const login = document.getElementById('twitchLogin').value.trim();
+
+      if (mode === 'manual_only') {
+        return manualGame;
+      }
+
+      const twitchGame = await fetchTwitchGame(login);
+      if (twitchGame) {
+        document.getElementById('gameName').value = twitchGame;
+        saveSettings();
+        renderPreview();
+        log(`Игра с Twitch: ${twitchGame}`, 'ok');
+        return twitchGame;
+      }
+
+      if (mode === 'twitch_only') {
+        log('Не удалось получить игру с Twitch', 'err');
+        return '';
+      }
+
+      if (manualGame) {
+        log(`Twitch недоступен, взято из панели: ${manualGame}`);
+      }
+      return manualGame;
+    }
+
+    async function refreshGameInfo() {
+      await resolveActiveGame();
+    }
+
+    function formatDuration(ms) {
+      if (!ms || ms < 0) return 'меньше минуты';
+      const totalMinutes = Math.floor(ms / 60000);
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      if (hours > 0 && minutes > 0) return `${hours} ч ${minutes} мин`;
+      if (hours > 0) return `${hours} ч`;
+      if (minutes > 0) return `${minutes} мин`;
+      return 'меньше минуты';
+    }
+
+    function handleBgUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          bgImageObj = img;
+          try { localStorage.setItem('tg_announce_dock_bg', ev.target.result); } catch (_) {}
+          renderPreview();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function drawBannerToCanvas(canvas, options = {}) {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const blur = document.getElementById('blurRange').value;
+      const dark = document.getElementById('darkRange').value / 100;
+      const accent = document.getElementById('accentColor').value;
+
+      const isEnd = options.mode === 'end';
+      const badgeText = isEnd ? '■ END' : '● LIVE';
+      const title = isEnd
+        ? (options.title || document.getElementById('endBannerTitle').value || 'СТРИМ ЗАКОНЧЕН!')
+        : (options.title || document.getElementById('bannerTitle').value || 'СТРИМ ЗАПУЩЕН!');
+      const game = (options.game !== undefined ? options.game : document.getElementById('gameName').value).trim();
+      const duration = options.duration || '';
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (bgImageObj) {
+        ctx.save();
+        ctx.filter = `blur(${blur}px)`;
+        const scale = Math.max(w / bgImageObj.width, h / bgImageObj.height);
+        const nw = bgImageObj.width * scale;
+        const nh = bgImageObj.height * scale;
+        ctx.drawImage(bgImageObj, (w - nw) / 2, (h - nh) / 2, nw, nh);
+        ctx.restore();
+      } else {
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, '#1a0a0d');
+        grad.addColorStop(1, '#0b1a12');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      ctx.fillStyle = `rgba(0, 0, 0, ${dark})`;
+      ctx.fillRect(0, 0, w, h);
+
+      // Рамка
+      ctx.strokeStyle = isEnd ? '#8fa399' : accent;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(18, 18, w - 36, h - 36);
+
+      // Плашка статуса
+      ctx.fillStyle = isEnd ? '#2b3530' : accent;
+      ctx.fillRect(50, 52, 118, 36);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText(badgeText, 68, 77);
+
+      // Заголовок
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 46px sans-serif';
+      ctx.fillText(title.slice(0, 28), 50, h / 2 - 5);
+
+      // Игра
+      if (game) {
+        ctx.fillStyle = '#1ed760';
+        ctx.font = 'bold 30px sans-serif';
+        ctx.fillText(`Игра: ${game.slice(0, 36)}`, 50, h / 2 + 45);
+      }
+
+      // Длительность для баннера финала
+      if (isEnd && duration) {
+        ctx.fillStyle = '#f0f4f2';
+        ctx.font = '600 24px sans-serif';
+        ctx.fillText(`Длительность: ${duration.slice(0, 38)}`, 50, h / 2 + 88);
+      }
+    }
+
+    function renderPreview() {
+      const canvas = document.getElementById('previewCanvas');
+      const modeEl = document.getElementById('previewMode');
+      const mode = modeEl ? modeEl.value : 'start';
+      drawBannerToCanvas(canvas, {
+        mode,
+        duration: mode === 'end' ? '2 ч 15 мин' : ''
+      });
+    }
+
+    async function buildBannerBlob(options) {
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = 800;
+      tempCanvas.height = 450;
+      drawBannerToCanvas(tempCanvas, options);
+      return new Promise(resolve => tempCanvas.toBlob(resolve, 'image/jpeg', 0.92));
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function buildFormattedCaption(activeGame) {
+      const rawText = document.getElementById('postText').value;
+      const safeGame = activeGame ? `<b>${escapeHtml(activeGame)}</b>` : '';
+
+      if (rawText.includes('{game}')) {
+        return rawText.replace(/\{game\}/g, safeGame || '—').trim();
+      }
+
+      const base = escapeHtml(rawText).trim();
+      if (safeGame) {
+        return base ? `${base}\n\n🎮 Игра: ${safeGame}` : `🎮 Игра: ${safeGame}`;
+      }
+      return base || '🔴 Стрим начался!';
+    }
+
+    function buildEndCaption(activeGame, durationText) {
+      const rawEndText = document.getElementById('endPostText').value;
+      const safeGame = activeGame ? `<b>${escapeHtml(activeGame)}</b>` : '<b>—</b>';
+      const safeDuration = escapeHtml(durationText || 'неизвестно');
+      const useYt = document.getElementById('useYoutube').checked;
+      const ytUrl = document.getElementById('urlYoutube').value.trim();
+
+      let result = rawEndText
+        .replace(/\{game\}/g, safeGame)
+        .replace(/\{duration\}/g, safeDuration)
+        .trim();
+
+      if (useYt && ytUrl && !result.includes('youtube.com') && !result.includes('youtu.be')) {
+        result += `\n\n📺 Запись скоро появится на YouTube: ${escapeHtml(ytUrl)}`;
+      }
+      return result;
+    }
+
+    async function checkTelegram() {
+      const token = document.getElementById('tgToken').value.trim();
+      const chatId = document.getElementById('tgChatId').value.trim();
+      if (!token || !chatId) return log('Укажи токен бота и ID канала!', 'err');
+
+      try {
+        const resMe = await fetch(`https://api.telegram.org/bot${token}/getMe`).then(r => r.json());
+        if (!resMe.ok) return log(`Ошибка токена: ${resMe.description}`, 'err');
+
+        const resChat = await fetch(`https://api.telegram.org/bot${token}/getChat?chat_id=${encodeURIComponent(chatId)}`).then(r => r.json());
+        if (!resChat.ok) return log(`Канал не найден: ${resChat.description}`, 'err');
+
+        log(`Бот @${resMe.result.username} подключён к «${resChat.result.title}»`, 'ok');
+      } catch (e) {
+        log('Ошибка сети при проверке Telegram', 'err');
+      }
+    }
+
+    function buildKeyboard() {
+      const buttons = [];
+      if (document.getElementById('useTwitch').checked) {
+        const u = document.getElementById('urlTwitch').value.trim();
+        if (u) buttons.push([{ text: '🟣 Смотреть на Twitch', url: u }]);
+      }
+      if (document.getElementById('useYoutube').checked) {
+        const u = document.getElementById('urlYoutube').value.trim();
+        if (u) buttons.push([{ text: '🔴 Смотреть на YouTube', url: u }]);
+      }
+      if (document.getElementById('useCustom').checked) {
+        const n = document.getElementById('nameCustom').value.trim() || 'Стрим';
+        const u = document.getElementById('urlCustom').value.trim();
+        if (u) buttons.push([{ text: `🟢 ${n}`, url: u }]);
+      }
+      return buttons.length ? { inline_keyboard: buttons } : undefined;
+    }
+
+    async function sendAnnouncement(isManual = false) {
+      const token = document.getElementById('tgToken').value.trim();
+      const chatId = document.getElementById('tgChatId').value.trim();
+      if (!token || !chatId) return log('Не заполнен токен или канал в «Доступах»', 'err');
+
+      const cooldownMs = Number(document.getElementById('cooldownMin').value || 0) * 60000;
+      if (!isManual && Date.now() - lastPostTime < cooldownMs) {
+        return log('Анти-спам: кулдаун ещё не прошёл, пост пропущен.');
+      }
+
+      const activeGame = await resolveActiveGame();
+      lastStreamGame = activeGame || document.getElementById('gameName').value.trim();
+      localStorage.setItem('last_stream_game', lastStreamGame);
+
+      streamStartTime = Date.now();
+      localStorage.setItem('stream_start_time', streamStartTime);
+
+      const caption = buildFormattedCaption(activeGame);
+      const replyMarkup = buildKeyboard();
+      const sendImg = document.getElementById('sendImageMode').value === 'yes';
+
+      try {
+        let data;
+        if (sendImg) {
+          const blob = await buildBannerBlob({ mode: 'start', game: activeGame });
+          const form = new FormData();
+          form.append('chat_id', chatId);
+          form.append('photo', blob, 'stream_start_banner.jpg');
+          form.append('caption', caption);
+          form.append('parse_mode', 'HTML');
+          if (replyMarkup) form.append('reply_markup', JSON.stringify(replyMarkup));
+
+          const resp = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
+            method: 'POST',
+            body: form
+          });
+          data = await resp.json();
+        } else {
+          const resp = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: chatId,
+              text: caption,
+              parse_mode: 'HTML',
+              reply_markup: replyMarkup
+            })
+          });
+          data = await resp.json();
+        }
+
+        if (data.ok) {
+          lastMessageId = data.result.message_id;
+          lastPostTime = Date.now();
+          localStorage.setItem('tg_last_msg_id', lastMessageId);
+          localStorage.setItem('tg_last_post_time', lastPostTime);
+          log(`Анонс старта отправлен! (ID: ${lastMessageId})`, 'ok');
+        } else {
+          log(`Ошибка TG: ${data.description}`, 'err');
+        }
+      } catch (err) {
+        log('Сбой отправки поста в Telegram', 'err');
+      }
+    }
+
+    async function deleteLastPost() {
+      const token = document.getElementById('tgToken').value.trim();
+      const chatId = document.getElementById('tgChatId').value.trim();
+      if (!token || !chatId || !lastMessageId) {
+        return log('Нет сохранённого поста старта для удаления');
+      }
+
+      try {
+        const resp = await fetch(`https://api.telegram.org/bot${token}/deleteMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: chatId, message_id: Number(lastMessageId) })
+        });
+        const data = await resp.json();
+        if (data.ok) {
+          log(`Пост старта (ID: ${lastMessageId}) удалён`, 'ok');
+          lastMessageId = null;
+          localStorage.removeItem('tg_last_msg_id');
+        } else {
+          log(`Не удалось удалить пост старта: ${data.description}`, 'err');
+        }
+      } catch (e) {
+        log('Ошибка при удалении поста старта', 'err');
+      }
+    }
+
+    async function sendEndAnnouncement() {
+      const token = document.getElementById('tgToken').value.trim();
+      const chatId = document.getElementById('tgChatId').value.trim();
+      if (!token || !chatId) return log('Не заполнен токен или канал в «Доступах»', 'err');
+
+      const durationMs = streamStartTime ? (Date.now() - streamStartTime) : 0;
+      const durationText = streamStartTime ? formatDuration(durationMs) : 'неизвестно';
+      const activeGame = lastStreamGame || document.getElementById('gameName').value.trim();
+      const endCaption = buildEndCaption(activeGame, durationText);
+      const useYt = document.getElementById('useYoutube').checked;
+      const ytUrl = document.getElementById('urlYoutube').value.trim();
+      const sendEndImg = document.getElementById('sendEndImageMode').value === 'yes';
+      const replyMarkup = (useYt && ytUrl)
+        ? { inline_keyboard: [[{ text: '📺 Канал на YouTube', url: ytUrl }]] }
+        : undefined;
+
+      try {
+        let data;
+        if (sendEndImg) {
+          const blob = await buildBannerBlob({
+            mode: 'end',
+            game: activeGame,
+            duration: durationText
+          });
+          const form = new FormData();
+          form.append('chat_id', chatId);
+          form.append('photo', blob, 'stream_end_banner.jpg');
+          form.append('caption', endCaption);
+          form.append('parse_mode', 'HTML');
+          if (replyMarkup) form.append('reply_markup', JSON.stringify(replyMarkup));
+
+          const resp = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
+            method: 'POST',
+            body: form
+          });
+          data = await resp.json();
+        } else {
+          const resp = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: chatId,
+              text: endCaption,
+              parse_mode: 'HTML',
+              reply_markup: replyMarkup
+            })
+          });
+          data = await resp.json();
+        }
+
+        if (data.ok) {
+          log(`Итоговый пост отправлен! (${durationText})`, 'ok');
+          streamStartTime = 0;
+          localStorage.removeItem('stream_start_time');
+        } else {
+          log(`Ошибка отправки финала: ${data.description}`, 'err');
+        }
+      } catch (e) {
+        log('Сбой отправки поста о завершении стрима', 'err');
+      }
+    }
+
+    async function handleStreamEnded(isManual = false) {
+      if (!isManual && document.getElementById('autoDelete').checked) {
+        await deleteLastPost();
+      }
+      await sendEndAnnouncement();
+    }
+
+    async function sha256Base64(str) {
+      const buf = new TextEncoder().encode(str);
+      const hash = await crypto.subtle.digest('SHA-256', buf);
+      return btoa(String.fromCharCode(...new Uint8Array(hash)));
+    }
+
+    function connectOBS() {
+      if (ws) { try { ws.close(); } catch (_) {} }
+      const port = document.getElementById('obsPort').value.trim() || '4455';
+      const pass = document.getElementById('obsPass').value;
+      const dot = document.getElementById('obsDot');
+      const statusText = document.getElementById('obsStatusText');
+
+      ws = new WebSocket(`ws://127.0.0.1:${port}`);
+
+      ws.onmessage = async (event) => {
+        const msg = JSON.parse(event.data);
+
+        if (msg.op === 0) {
+          const identify = { op: 1, d: { rpcVersion: 1, eventSubscriptions: 64 } };
+          if (msg.d.authentication && pass) {
+            const secret = await sha256Base64(pass + msg.d.authentication.salt);
+            identify.d.authentication = await sha256Base64(secret + msg.d.authentication.challenge);
+          }
+          ws.send(JSON.stringify(identify));
+        }
+
+        if (msg.op === 2) {
+          dot.classList.add('connected');
+          statusText.textContent = 'OBS: Подключено';
+          log('Подключено к OBS WebSocket', 'ok');
+        }
+
+        if (msg.op === 5 && msg.d.eventType === 'StreamStateChanged') {
+          const state = msg.d.eventData.outputState;
+          if (state === 'OBS_WEBSOCKET_OUTPUT_STARTED') {
+            log('OBS: Трансляция запущена!');
+            if (document.getElementById('autoPost').checked) {
+              sendAnnouncement(false);
+            }
+          } else if (state === 'OBS_WEBSOCKET_OUTPUT_STOPPED') {
+            log('OBS: Трансляция остановлена.');
+            handleStreamEnded(false);
+          }
+        }
+      };
+
+      ws.onclose = () => {
+        dot.classList.remove('connected');
+        statusText.textContent = 'OBS: Отключено';
+      };
+
+      ws.onerror = () => {
+        log('Не удалось подключиться к OBS WebSocket', 'err');
+      };
+    }
+
+    loadSettings();
+    connectOBS();
+  </script>
+</body>
+</html>
