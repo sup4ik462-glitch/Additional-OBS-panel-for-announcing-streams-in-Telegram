@@ -1,4 +1,4 @@
-# ---OBS-Telegram-Additional-OBS-panel-for-announcing-streams-in-Telegram
+# Доп-панель OBS для анонса о стримах в Telegram / Additional OBS panel for announcing streams in Telegram
 
 **На территориях с заблокированным или ограниченным Telegram рекомендуется включать VPN для корректной работы дополнительной панели.** 
 
